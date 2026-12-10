@@ -1,8 +1,5 @@
 /* Reglas bici / cuidado / colectivo. Sin dependencias: anda en el navegador y en Node. */
 (function (root) {
-  const pad = n => String(n).padStart(2, '0');
-  const sumarDias = (f, n) => { const [a, m, d] = f.split('-').map(Number); return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10); };
-  const diaSemana = f => new Date(f + 'T12:00:00Z').getUTCDay();
   const masHoras = (k, n) => { const [a, m, d, h] = k.split(/[-T:]/).map(Number); return new Date(Date.UTC(a, m - 1, d, h + n)).toISOString().slice(0, 13) + ':00'; };
 
   function ahoraBA(date) {
@@ -10,15 +7,18 @@
     return { fecha: s.slice(0, 10), hora: +s.slice(11, 13), min: +s.slice(14, 16) };
   }
 
-  const turno = (f, hs) => { const d = diaSemana(f), t = (d === 5 || d === 6) ? hs.finde : hs.semana;
-    return { ida: `${f}T${pad(t.ida)}:00`, vuelta: `${t.vuelta <= t.ida ? sumarDias(f, 1) : f}T${pad(t.vuelta)}:00` }; };
+  /* Se toca 15 min antes de salir. Ida: 45 min. Vuelta: sale entre 9 y 10 h después y tarda otros 45 min. */
+  function viajes(ahora) {
+    const [a, m, d] = ahora.fecha.split('-').map(Number), t0 = Date.UTC(a, m - 1, d, ahora.hora, ahora.min + 15);
+    const en = min => new Date(t0 + min * 6e4).toISOString().slice(0, 16);
+    return [{ tipo: 'ida', sale: en(0), llega: en(45) }, { tipo: 'vuelta', sale: en(540), tope: en(600), llega: en(645) }];
+  }
 
-  /* Próximo día de trabajo: ida y vuelta juntas, porque si va en bici vuelve en bici. Cambia al día siguiente cuando pasa la hora de ida. */
-  function viajes(ahora, hs) {
-    const k = `${ahora.fecha}T${pad(ahora.hora)}:00`;
-    let t = turno(ahora.fecha, hs);
-    if (k > t.ida) t = turno(sumarDias(ahora.fecha, 1), hs);
-    return [{ tipo: 'ida', hora: t.ida }, { tipo: 'vuelta', hora: t.vuelta }];
+  /* Horas del pronóstico que cubren el viaje, redondeando para afuera. */
+  function horas(v) {
+    const h = [v.sale.slice(0, 13) + ':00'];
+    while (h[h.length - 1] < v.llega) h.push(masHoras(h[h.length - 1], 1));
+    return h;
   }
 
   /* Índice de calor del NWS (Rothfusz con sus ajustes), en °C. */
@@ -36,16 +36,16 @@
   const ok = v => typeof v === 'number' && isFinite(v);
   const CRITICOS = ['temperature_2m', 'relative_humidity_2m', 'apparent_temperature', 'precipitation_probability', 'precipitation', 'weather_code', 'wind_gusts_10m'];
 
-  function medir(hora, clima, aire) {
+  function medir(viaje, clima, aire) {
     const H = clima.hourly, val = (c, k) => { const i = H.time.indexOf(k); return i < 0 || !H[c] ? null : H[c][i]; };
-    const hs = [hora, masHoras(hora, 1)];
+    const hs = horas(viaje);
     for (const c of CRITICOS) for (const k of hs) if (!ok(val(c, k))) return null;
     const todos = c => hs.map(k => val(c, k)).filter(ok);
     const max = c => { const a = todos(c); return a.length ? Math.max(...a) : null; };
     const min = c => { const a = todos(c); return a.length ? Math.min(...a) : null; };
     const calor = Math.max(...hs.map(k => Math.max(val('temperature_2m', k), val('apparent_temperature', k), indiceCalor(val('temperature_2m', k), val('relative_humidity_2m', k)))));
     const aq = aire && aire.hourly ? hs.map(k => aire.hourly.us_aqi[aire.hourly.time.indexOf(k)]).filter(ok) : [];
-    const mojado = [-1, -2].map(n => val('precipitation', masHoras(hora, n))).filter(ok).reduce((a, b) => a + b, 0);
+    const mojado = [-1, -2].map(n => val('precipitation', masHoras(hs[0], n))).filter(ok).reduce((a, b) => a + b, 0);
     return { calor, frio: min('apparent_temperature'), prob: max('precipitation_probability'), mm: max('precipitation'), codigos: todos('weather_code'), rafaga: max('wind_gusts_10m'), viento: max('wind_speed_10m'), uv: max('uv_index'), visib: min('visibility'), aqi: aq.length ? Math.max(...aq) : null, mojado };
   }
 
@@ -85,6 +85,6 @@
     piernas: { t: 'Piernas muy cargadas', nivel: 1, razon: 'Piernas cargadas: andá suave' }
   };
 
-  const api = { ahoraBA, viajes, medir, evaluar, indiceCalor, masHoras, CUERPO };
+  const api = { ahoraBA, viajes, horas, medir, evaluar, indiceCalor, masHoras, CUERPO };
   if (typeof module !== 'undefined') module.exports = api; else root.Logica = api;
 })(this);
