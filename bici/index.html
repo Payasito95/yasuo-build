@@ -20,6 +20,7 @@ button,select{font:inherit;color:inherit}
 #hero{min-height:56vh;display:flex;flex-direction:column;justify-content:center;padding:20px 0}
 #hero svg{width:150px;height:100px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
 h1{font-size:clamp(46px,15vw,72px);line-height:.95;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+#dia{font-size:21px;font-weight:600;margin-bottom:6px}
 #razones{list-style:none;padding:0;margin-top:18px;font-size:19px;font-weight:500}
 #razones li+li{margin-top:6px}
 section{border-top:2px solid var(--t);padding:20px 0}
@@ -38,7 +39,7 @@ summary{font-size:17px;font-weight:600;min-height:44px;display:flex;align-items:
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 <div class="tabs"><button id="tT" aria-pressed="true">Al trabajo</button><button id="tA" aria-pressed="false">Salgo ahora</button></div>
-<div id="hero" aria-live="polite"><div id="dib"></div><h1 id="v">Mirando el clima…</h1><ul id="razones"></ul></div>
+<div id="hero" aria-live="polite"><div id="dib"></div><p id="dia"></p><h1 id="v">Mirando el clima…</h1><ul id="razones"></ul></div>
 <button id="otra" hidden>Volver a intentar</button>
 <section id="sd" hidden><h2>Los números</h2><table id="tabla"></table><p class="s" id="act"></p></section>
 <section><h2>¿Cómo estás hoy?</h2><div class="chips" id="cuerpo"></div><p class="s">Opcional. No se guarda.</p></section>
@@ -68,7 +69,7 @@ async function cargar(){
  pidiendo=false;pintar();
 }
 function pintar(){
- document.body.className='';$('razones').replaceChildren();$('dib').innerHTML='';$('sd').hidden=true;$('otra').hidden=true;
+ document.body.className='';$('razones').replaceChildren();$('dib').innerHTML='';$('dia').textContent='';$('sd').hidden=true;$('otra').hidden=true;
  const no=t=>{$('v').textContent='No pude ver el clima';$('razones').append(el('li',t));$('otra').hidden=false;tema()};
  if(!datos){if(pidiendo)return;return no('Fijate si tenés internet y probá de nuevo.')}
  const n=L.ahoraBA(),lista=modo==='T'?L.viajes(n,hs):[{tipo:'ahora',hora:n.fecha+'T'+String(n.hora).padStart(2,'0')+':00'}];
@@ -76,8 +77,8 @@ function pintar(){
  const cu=[...cuerpo].map(k=>L.CUERPO[k]);let nivel=Math.max(...ev.map(x=>x.e.nivel),...cu.map(x=>x.nivel),0);
  const avisos=Math.max(...ev.map(x=>x.e.razones.filter(r=>r.nivel===1).length))+cu.filter(x=>x.nivel===1).length,suma=nivel===1&&avisos>=3;if(suma)nivel=2;
  document.body.className='n'+nivel;$('dib').innerHTML=nivel===2?BUS:BICI;
- const solo=modo==='T'&&ev.length===1;
- $('v').textContent=nivel===2?(solo?'Volvé en colectivo':'Andá en colectivo'):nivel===1?'Bici con cuidado':(solo?'Volvé en bici':'Andá en bici');
+ $('v').textContent=nivel===2?'Colectivo':nivel===1?'Bici con cuidado':'Bici';
+ const f=ev[0].hora.slice(0,10);$('dia').textContent=modo==='A'?'Ahora mismo':(f===n.fecha?'Hoy ':'Mañana ')+new Intl.DateTimeFormat('es-AR',{weekday:'long',timeZone:'UTC'}).format(new Date(f+'T12:00Z'));
  const R=$('razones'),pon=t=>R.append(el('li',t));
  if(suma)pon('Se juntan varios riesgos a la vez');
  cu.sort((a,b)=>b.nivel-a.nivel).forEach(x=>pon(x.razon));
@@ -89,7 +90,7 @@ function pintar(){
  const cab=el('tr');cab.append(el('th',''));ev.forEach(x=>cab.append(el('th',(x.tipo==='ida'?'Ida ':x.tipo==='vuelta'?'Vuelta ':'Ahora ')+ho(x))));[...cab.children].forEach((c,i)=>{if(i){c.style.textAlign='right';c.scope='col'}});T.append(cab);
  const u=(v,s)=>v==null?'sin dato':Math.round(v)+s;
  [['Sensación','temp',m=>u(m.calor,'°')],['Lluvia','lluvia',m=>u(m.prob,'%')],['Ráfagas','viento',m=>u(m.rafaga,' km/h')],['Sol (UV)','uv',m=>u(m.uv,'')],['Aire (AQI)','aire',m=>u(m.aqi,'')],['Visibilidad','visib',m=>m.visib==null?'sin dato':m.visib>=10000?'buena':(m.visib/1000).toFixed(1).replace('.',',')+' km']].forEach(([t,id,f])=>{const tr=el('tr'),th=el('th',t);th.scope='row';tr.append(th);ev.forEach(x=>tr.append(el('td',f(x.m),'m'+(x.e.factores[id]||0))));T.append(tr)});
- const min=Math.round((Date.now()-datos.ts)/6e4);$('act').textContent=(modo==='T'?'Para el '+new Intl.DateTimeFormat('es-AR',{weekday:'long',timeZone:'UTC'}).format(new Date(ev[0].hora.slice(0,10)+'T12:00Z'))+'. ':'')+(error?'Sin conexión: es el pronóstico de hace '+min+' min.':'Pronóstico recién actualizado.');
+ const min=Math.round((Date.now()-datos.ts)/6e4);$('act').textContent=(error?'Sin conexión: es el pronóstico de hace '+min+' min.':'Pronóstico recién actualizado.');
  $('sd').hidden=false;$('otra').hidden=!error;tema();
 }
 const tema=()=>document.querySelector('meta[name=theme-color]').content={n0:'#5FD38A',n1:'#FFC94A',n2:'#FF8A6B'}[document.body.className]||'#E9ECE6';

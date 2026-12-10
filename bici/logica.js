@@ -13,15 +13,11 @@
   const turno = (f, hs) => { const d = diaSemana(f), t = (d === 5 || d === 6) ? hs.finde : hs.semana;
     return { ida: `${f}T${pad(t.ida)}:00`, vuelta: `${t.vuelta <= t.ida ? sumarDias(f, 1) : f}T${pad(t.vuelta)}:00` }; };
 
-  /* Qué viajes quedan por hacer. Un viaje cuenta hasta el final de su hora. */
+  /* Próximo día de trabajo: ida y vuelta juntas, porque si va en bici vuelve en bici. Cambia al día siguiente cuando pasa la hora de ida. */
   function viajes(ahora, hs) {
     const k = `${ahora.fecha}T${pad(ahora.hora)}:00`;
-    const ayer = turno(sumarDias(ahora.fecha, -1), hs);
-    if (k <= ayer.vuelta && ayer.vuelta.slice(0, 10) === ahora.fecha) return [{ tipo: 'vuelta', hora: ayer.vuelta }];
     let t = turno(ahora.fecha, hs);
-    if (k <= t.ida) return [{ tipo: 'ida', hora: t.ida }, { tipo: 'vuelta', hora: t.vuelta }];
-    if (k <= t.vuelta) return [{ tipo: 'vuelta', hora: t.vuelta }];
-    t = turno(sumarDias(ahora.fecha, 1), hs);
+    if (k > t.ida) t = turno(sumarDias(ahora.fecha, 1), hs);
     return [{ tipo: 'ida', hora: t.ida }, { tipo: 'vuelta', hora: t.vuelta }];
   }
 
