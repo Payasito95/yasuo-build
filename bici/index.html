@@ -30,68 +30,122 @@ td.m1,td.m2{font-weight:800}td.m1::after{content:" ⚠"}td.m2::after{content:" �
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 p.s{font-size:15px;margin-top:12px}
 summary{font-size:17px;font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
-#otra{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--t);color:var(--f);font-weight:700;margin:8px 0 20px}
+.pri,.sec{width:100%;min-height:52px;border-radius:12px;font-weight:700;margin-top:10px;border:2px solid var(--t)}
+.pri{background:var(--t);color:var(--f)}.sec{background:none}#otra{margin-bottom:20px}
+#alta{padding:22px 0 6px}label{display:block;font-weight:600;margin:12px 0 4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:48px}.ck input{width:24px;height:24px;accent-color:var(--t);flex:none}
+#alta input:not([type=checkbox]){font:inherit;color:inherit;width:100%;min-height:50px;border:2px solid var(--t);border-radius:12px;background:none;padding:0 12px}
+#alta input::placeholder{color:inherit;opacity:.65}
+#res button{text-align:left;font-weight:500;padding:10px 12px}
+#desde{margin-top:18px}.lu{padding:10px 0}.lu+.lu{border-top:1px solid var(--t)}.lu .sec{margin-top:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
-<div id="hero" aria-live="polite"><div id="dib"></div><p id="dia"></p><h1 id="v">Mirando el clima…</h1><ul id="razones"></ul></div>
-<button id="otra" hidden>Volver a intentar</button>
+<div class="chips" id="lug" role="group" aria-label="Adónde vas"></div>
+<form id="alta" hidden><h2>Guardar un lugar</h2>
+<label for="nom">Nombre</label><input id="nom" maxlength="20" placeholder="Trabajo" autocomplete="off">
+<label class="ck"><input type="checkbox" id="vue">Después vuelvo, 9 a 10 horas más tarde</label>
+<label for="dir">Dirección</label><input id="dir" placeholder="Calle y número" autocomplete="off">
+<button class="pri" id="bus" type="submit">Buscar dirección</button>
+<button class="sec" id="aca" type="button">Guardar donde estoy</button>
+<p class="s" id="aviso" role="status"></p><div id="res"></div></form>
+<div id="hero" aria-live="polite"><div id="dib"></div><p id="dia"></p><h1 id="v">¿Adónde vas?</h1><ul id="razones"></ul><div class="chips" id="desde"></div></div>
+<button id="otra" class="pri" hidden>Volver a intentar</button>
 <section id="sd" hidden><h2>Los números</h2><table id="tabla"></table><p class="s" id="act"></p></section>
 <section><h2>¿Cómo estás hoy?</h2><div class="chips" id="cuerpo"></div><p class="s">Opcional. No se guarda.</p></section>
-<section><details><summary>Cómo decide</summary>
-<p class="s">Tocá 15 minutos antes de salir. Mira los 45 minutos de ida y la vuelta de 9 a 10 horas después, y se queda con lo peor.</p>
+<section><details id="dl" hidden><summary>Mis lugares</summary><div id="mis"></div></details>
+<details><summary>Cómo decide</summary>
+<p class="s">Cuenta con que salís en 15 minutos. Mira el clima donde estás, a mitad de camino y donde vas, y se queda con lo peor. El tiempo de viaje es aproximado: no sigue las calles.</p>
+<p class="s">Viento: compara cuatro pronósticos y usa el valor del medio. Si alguno pasa de 50, te avisa.</p>
 <p class="s"><b>Colectivo:</b> 36° o más, 3° o menos, tormenta, lluvia de 50% o más, ráfagas de 50 km/h o más, aire dañino o niebla cerrada. También si se juntan tres avisos.</p>
-<p class="s"><b>Con cuidado:</b> 32 a 35°, 4 a 7°, lluvia de 30 a 49%, ráfagas de 40 a 49 km/h, piso mojado, aire regular, poca visibilidad o sol extremo.</p>
+<p class="s"><b>Con cuidado:</b> 32 a 35°, 4 a 7°, lluvia de 30 a 49%, ráfagas de 40 a 49 km/h, piso mojado, aire regular, poca visibilidad, sol extremo o un viaje de más de 75 minutos.</p>
 <p class="s">El calor toma lo peor entre temperatura, sensación y el índice de calor del NWS. El aire usa los niveles de la EPA. Los cortes son prudentes, pero orientativos: no reemplazan a un médico ni las alertas del SMN.</p>
-<p class="s">Pronóstico: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>.</p></details>
+<p class="s">Pronóstico: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>. Direcciones: <a href="https://www.openstreetmap.org/copyright" style="color:inherit">© OpenStreetMap</a>. Tus lugares quedan solo en este celular.</p></details>
 <p class="s"><b>Si te sentís mal en la bici:</b> pará, buscá sombra y tomá agua. Confusión o desmayo: <a href="tel:107" style="color:inherit;font-weight:700">llamá al 107</a>.</p></section>
 </main><script src="logica.js"></script><script>
 const $=i=>document.getElementById(i),L=Logica;
 const BICI='<svg viewBox="0 0 150 100" aria-hidden="true"><circle cx="33" cy="68" r="26"/><circle cx="117" cy="68" r="26"/><path d="M33 68 55 30H98L70 68H33M55 30 70 68M117 68 94 18H108M46 20H62M55 30 51 20"/></svg>';
 const BUS='<svg viewBox="0 0 150 100" aria-hidden="true"><path d="M12 80V24Q12 12 24 12H118Q134 12 136 26L140 54V80H126M100 80H50M24 80H12M12 50H139M44 12V50M76 12V50M108 12V50"/><circle cx="37" cy="80" r="12"/><circle cx="113" cy="80" r="12"/></svg>';
-let datos=null,error=false,cuerpo=new Set(),pidiendo=false;
-const leer=k=>{try{return JSON.parse(localStorage.getItem('bicicole:'+k))}catch(e){return null}},guardar=(k,v)=>{try{localStorage.setItem('bicicole:'+k,JSON.stringify(v))}catch(e){}};
-try{localStorage.removeItem('bicicole:hs')}catch(e){}
+let clima=null,pos=null,dest=null,origen=null,turno=0,error='',estado='',cuerpo=new Set();
+const leer=k=>{try{return JSON.parse(localStorage.getItem('bicicole:'+k))}catch(e){return null}};
+let lugares=(leer('lugares')||[]).filter(x=>x&&typeof x.n==='string'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+const guardar=()=>{try{localStorage.setItem('bicicole:lugares',JSON.stringify(lugares));return true}catch(e){return false}};
+try{localStorage.removeItem('bicicole:hs');localStorage.removeItem('bicicole:datos')}catch(e){}
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-async function traer(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
-async function cargar(){
- if(pidiendo)return;pidiendo=true;$('otra').hidden=true;
- const q='?latitude=-34.61&longitude=-58.44&timezone=America%2FArgentina%2FBuenos_Aires&past_days=1&forecast_days=3&hourly=';
- const [c,a]=await Promise.allSettled([traer('https://api.open-meteo.com/v1/forecast'+q+'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility'),traer('https://air-quality-api.open-meteo.com/v1/air-quality'+q+'us_aqi')]);
- error=c.status!=='fulfilled';
- if(!error){datos={clima:c.value,aire:a.status==='fulfilled'?a.value:null,ts:Date.now()};guardar('datos',datos)}
- else{const v=datos||leer('datos');datos=v&&Date.now()-v.ts<6*36e5?v:null}
- pidiendo=false;pintar();
+async function traer(u,otra=true){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}catch(e){if(otra&&!c.signal.aborted)return traer(u,false);throw e}finally{clearTimeout(t)}}
+function ubicar(){if(pos&&Date.now()-pos.ts<12e4)return Promise.resolve(pos);return new Promise((ok,no)=>{if(!navigator.geolocation)return no(Error('no'));navigator.geolocation.getCurrentPosition(p=>ok(pos={lat:p.coords.latitude,lon:p.coords.longitude,ts:Date.now()}),no,{timeout:12000,maximumAge:12e4})})}
+
+/* Pide ubicación y clima, y muestra la respuesta. Si se toca otra cosa en el medio, descarta lo viejo. */
+async function ir(){
+ const t=++turno;clima=null;error='';
+ if(!lugares.length){estado='vacio';return pintar()}
+ let desde=origen;
+ if(!desde){estado='ubicando';pintar();try{desde=await ubicar()}catch(e){if(t!==turno)return;estado='singps';return pintar()}if(t!==turno)return}
+ const lejos=lugares.filter(x=>L.distancia(desde,x)>.4);
+ if(!dest&&lejos.length===1)dest=lejos[0];
+ if(!dest){estado='elegir';return pintar()}
+ const km=L.distancia(desde,dest);
+ if(km<.4){estado='ahi';return pintar()}
+ if(km>60){estado='lejos';return pintar()}
+ estado='clima';pintar();
+ const P=L.tramo(desde,dest),f=c=>P.map(p=>p[c].toFixed(2)).join(),q='?latitude='+f('lat')+'&longitude='+f('lon')+'&timezone=America%2FArgentina%2FBuenos_Aires&past_days=1&forecast_days=3&hourly=',F='https://api.open-meteo.com/v1/forecast';
+ const [c,o,a]=await Promise.allSettled([traer(F+q+'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility'),traer(F+q+'wind_gusts_10m&models=ecmwf_ifs025,icon_seamless,gfs_seamless'),traer('https://air-quality-api.open-meteo.com/v1/air-quality'+q+'us_aqi')]);
+ if(t!==turno)return;
+ if(c.status!=='fulfilled'){estado='sinclima';return pintar()}
+ const x=r=>r.status==='fulfilled'?r.value:[];
+ clima={puntos:c.value,otros:x(o),aire:x(a),dura:L.minutos(desde,dest),dest,ts:Date.now()};estado='listo';pintar();
+}
+const MSJ={vacio:['Guardá un lugar','Así la app sabe adónde vas.'],ubicando:['Viendo dónde estás…'],clima:['Mirando el clima…'],elegir:['¿Adónde vas?','Tocá un lugar.'],ahi:['Ya estás ahí','Elegí otro lugar o guardá uno nuevo.'],lejos:['Está muy lejos','Queda a más de 60 km: revisá el lugar.'],sinclima:['No pude ver el clima','Fijate si tenés internet y probá de nuevo.'],singps:['No sé dónde estás','Prendé la ubicación y dale permiso a Chrome, o decime desde dónde salís:']};
+function chips(){
+ const C=$('lug');C.replaceChildren();
+ lugares.forEach(x=>{const b=el('button',x.n);b.type='button';b.setAttribute('aria-pressed',x===dest);b.onclick=()=>{dest=x;alta(false);ir()};C.append(b)});
+ const m=el('button',lugares.length?'+':'+ Lugar');m.setAttribute('aria-label','Guardar un lugar');m.onclick=()=>alta($('alta').hidden);C.append(m);
+ $('dl').hidden=!lugares.length;const M=$('mis');M.replaceChildren();
+ lugares.forEach(x=>{const d=el('div',null,'lu');d.append(el('b',x.n));const l=el('label',null,'ck'),i=el('input');i.type='checkbox';i.checked=x.vuelve;i.onchange=()=>{x.vuelve=i.checked;guardar();pintar()};l.append(i,document.createTextNode('Después vuelvo'));const b=el('button','Borrar','sec');let seguro=false;b.onclick=()=>{if(!seguro){seguro=true;b.textContent='Tocá de nuevo para borrar '+x.n;return}lugares=lugares.filter(y=>y!==x);if(dest===x)dest=null;if(origen===x)origen=null;guardar();ir()};d.append(l,b);M.append(d)});
 }
 function pintar(){
- document.body.className='';$('razones').replaceChildren();$('dib').innerHTML='';$('dia').textContent='';$('sd').hidden=true;$('otra').hidden=true;
- const no=t=>{$('v').textContent='No pude ver el clima';$('razones').append(el('li',t));$('otra').hidden=false;tema()};
- if(!datos){if(pidiendo)return;return no('Fijate si tenés internet y probá de nuevo.')}
- const n=L.ahoraBA(),lista=L.viajes(n);
- const ev=[];for(const x of lista){const m=L.medir(x,datos.clima,datos.aire);if(!m)return no('El pronóstico vino incompleto.');ev.push({...x,m,e:L.evaluar(m)})}
- const cu=[...cuerpo].map(k=>L.CUERPO[k]);let nivel=Math.max(...ev.map(x=>x.e.nivel),...cu.map(x=>x.nivel),0);
+ document.body.className='';$('razones').replaceChildren();$('desde').replaceChildren();$('dib').innerHTML='';$('dia').textContent='';$('sd').hidden=true;$('otra').hidden=!['sinclima','singps'].includes(estado);
+ chips();
+ const decir=(a,b)=>{$('v').textContent=a;if(b)$('razones').append(el('li',b));tema()};
+ if(estado==='singps')lugares.forEach(x=>{const b=el('button','Desde '+x.n);b.onclick=()=>{origen=x;if(dest===x)dest=null;ir()};$('desde').append(b)});
+ if(estado!=='listo')return decir(...(MSJ[estado]||['¿Adónde vas?']));
+ const ev=[];for(const x of L.viajes(L.ahoraBA(),clima.dura,clima.dest.vuelve)){const m=L.peor(clima.puntos.map((c,i)=>L.medir(x,c,clima.aire[i],clima.otros[i])));if(!m){estado='sinclima';return pintar()}ev.push({...x,m,e:L.evaluar(m)})}
+ const cu=[...cuerpo].map(k=>L.CUERPO[k]);if(clima.dura>=75)cu.push({nivel:1,razon:'Viaje largo: unos '+clima.dura+' minutos'});
+ let nivel=Math.max(...ev.map(x=>x.e.nivel),...cu.map(x=>x.nivel),0);
  const avisos=Math.max(...ev.map(x=>x.e.razones.filter(r=>r.nivel===1).length))+cu.filter(x=>x.nivel===1).length,suma=nivel===1&&avisos>=3;if(suma)nivel=2;
  document.body.className='n'+nivel;$('dib').innerHTML=nivel===2?BUS:BICI;
+ $('dia').textContent=(origen?'De '+origen.n+' a ':'A ')+clima.dest.n+', saliendo '+ev[0].sale.slice(11);
  $('v').textContent=nivel===2?'Colectivo':nivel===1?'Bici con cuidado':'Bici';
- $('dia').textContent='Saliendo a las '+ev[0].sale.slice(11);
  const R=$('razones'),pon=t=>R.append(el('li',t));
  if(suma)pon('Se juntan varios riesgos a la vez');
  cu.sort((a,b)=>b.nivel-a.nivel).forEach(x=>pon(x.razon));
- const rs=ev.flatMap(x=>x.e.razones.map(r=>({...r,pre:ev.length>1?(x.tipo==='ida'?'Ida: ':'Vuelta: '):''}))).sort((a,b)=>b.nivel-a.nivel);
- rs.slice(0,4).forEach(r=>pon(r.pre+r.texto));
+ ev.flatMap(x=>x.e.razones.map(r=>({...r,pre:ev.length>1?(x.tipo==='ida'?'Ida: ':'Vuelta: '):''}))).sort((a,b)=>b.nivel-a.nivel).slice(0,4).forEach(r=>pon(r.pre+r.texto));
  [...new Set(ev.flatMap(x=>x.e.consejos))].forEach(pon);
  if(!nivel&&!R.children.length)pon('Todo bien para pedalear.');
- const T=$('tabla');T.replaceChildren();const ho=x=>x.tipo==='ida'?x.sale.slice(11):x.sale.slice(11)+' a '+x.tope.slice(11);
- const cab=el('tr');cab.append(el('th',''));ev.forEach(x=>cab.append(el('th',(x.tipo==='ida'?'Ida ':'Vuelta ')+ho(x))));[...cab.children].forEach((c,i)=>{if(i){c.style.textAlign='right';c.scope='col'}});T.append(cab);
+ const T=$('tabla');T.replaceChildren();const cab=el('tr');cab.append(el('th',''));
+ ev.forEach(x=>{const h=el('th',x.tipo==='ida'?(ev[1]?'Ida ':'Viaje ')+x.sale.slice(11):'Vuelta '+x.sale.slice(11));h.scope='col';h.style.textAlign='right';cab.append(h)});T.append(cab);
  const u=(v,s)=>v==null?'sin dato':Math.round(v)+s;
  [['Sensación','temp',m=>u(m.calor,'°')],['Lluvia','lluvia',m=>u(m.prob,'%')],['Ráfagas','viento',m=>u(m.rafaga,' km/h')],['Sol (UV)','uv',m=>u(m.uv,'')],['Aire (AQI)','aire',m=>u(m.aqi,'')],['Visibilidad','visib',m=>m.visib==null?'sin dato':m.visib>=10000?'buena':(m.visib/1000).toFixed(1).replace('.',',')+' km']].forEach(([t,id,f])=>{const tr=el('tr'),th=el('th',t);th.scope='row';tr.append(th);ev.forEach(x=>tr.append(el('td',f(x.m),'m'+(x.e.factores[id]||0))));T.append(tr)});
- const min=Math.round((Date.now()-datos.ts)/6e4);$('act').textContent=(error?'Sin conexión: es el pronóstico de hace '+min+' min.':'Pronóstico recién actualizado.');
- $('sd').hidden=false;$('otra').hidden=!error;tema();
+ $('act').textContent='Viaje de unos '+clima.dura+' minutos.'+(ev[1]?' Vuelta entre las '+ev[1].sale.slice(11)+' y las '+ev[1].tope.slice(11)+'.':'');
+ $('sd').hidden=false;tema();
 }
+/* Alta de lugares */
+let buscando=false;
+function alta(v){$('alta').hidden=!v;$('hero').hidden=v;$('aviso').textContent='';$('res').replaceChildren();if(v)$('sd').hidden=true;else pintar()}
+function sumar(lat,lon){const n=$('nom').value.trim();if(!n){$('aviso').textContent='Primero ponele un nombre.';$('nom').focus();return}
+ lugares=lugares.filter(x=>x.n.toLowerCase()!==n.toLowerCase());lugares.push({n,lat,lon,vuelve:$('vue').checked});if(dest&&!lugares.includes(dest))dest=null;
+ const bien=guardar();$('alta').reset();alta(false);ir();if(!bien)alert('No se pudo guardar en el celular.')}
+$('aca').onclick=async()=>{if(!$('nom').value.trim())return sumar();$('aviso').textContent='Viendo dónde estás…';try{const p=await ubicar();sumar(p.lat,p.lon)}catch(e){$('aviso').textContent='No pude ver tu ubicación. Prendela y dale permiso a Chrome, o buscá la dirección.'}};
+$('alta').onsubmit=async e=>{e.preventDefault();const q=$('dir').value.trim();if(!$('nom').value.trim())return sumar();if(!q){$('aviso').textContent='Escribí la calle y el número.';return}if(buscando)return;buscando=true;$('aviso').textContent='Buscando…';$('res').replaceChildren();
+ try{const r=await traer('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=ar&accept-language=es&viewbox=-58.95,-34.3,-58.1,-34.95&bounded=1&q='+encodeURIComponent(q));
+  const vis=new Set();$('aviso').textContent=r.length?'Tocá el correcto:':'No la encontré. Probá con calle, número y barrio.';
+  r.forEach(x=>{const d=x.address||{},t=[[d.road||x.name,d.house_number].filter(Boolean).join(' '),d.suburb||d.neighbourhood,d.city||d.town||d.village].filter(Boolean).join(', ')||x.display_name;if(vis.has(t))return;vis.add(t);const b=el('button',t,'sec');b.type='button';b.onclick=()=>sumar(+x.lat,+x.lon);$('res').append(b)});
+ }catch(e){$('aviso').textContent='No pude buscar. Fijate si tenés internet y probá de nuevo.'}buscando=false};
 const tema=()=>document.querySelector('meta[name=theme-color]').content={n0:'#5FD38A',n1:'#FFC94A',n2:'#FF8A6B'}[document.body.className]||'#E9ECE6';
 Object.entries(L.CUERPO).forEach(([k,c])=>{const b=el('button',c.t);b.setAttribute('aria-pressed',false);b.onclick=()=>{cuerpo.has(k)?cuerpo.delete(k):cuerpo.add(k);b.setAttribute('aria-pressed',cuerpo.has(k));pintar();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};$('cuerpo').append(b)});
-$('otra').onclick=()=>{$('v').textContent='Mirando el clima…';$('razones').replaceChildren();cargar()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!datos||Date.now()-datos.ts>6e5)cargar();else pintar()}});
-cargar();
-setInterval(()=>{if(!document.hidden&&datos)Date.now()-datos.ts>6e5?cargar():pintar()},6e4);
+$('otra').onclick=()=>{origen=null;ir()};
+const refrescar=()=>{if(document.hidden||!$('alta').hidden)return;if(!clima||Date.now()-clima.ts>6e5)ir();else pintar()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clima&&Date.now()-clima.ts>18e5){dest=null;origen=null}refrescar()});
+setInterval(()=>{if(estado==='listo')refrescar()},6e4);
+if(!lugares.length){estado='vacio';pintar();$('hero').hidden=true;$('alta').hidden=false}else ir();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
