@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E9ECE6"><meta name="robots" content="noindex">
+<title>¿Bici o colectivo?</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png">
+<style>
+:root{--f:#E9ECE6;--t:#14201A}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--f);color:var(--t);font:400 17px/1.4 system-ui,"Roboto",sans-serif;transition:background .3s;-webkit-tap-highlight-color:transparent}
+body.n0{--f:#5FD38A}body.n1{--f:#FFC94A}body.n2{--f:#FF8A6B}
+main{max-width:480px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 20px 40px}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.tabs{display:flex;gap:8px}
+.tabs button,.chips button{min-height:48px;border:2px solid var(--t);background:none;border-radius:12px;padding:8px 14px;font-weight:600}
+.tabs button{flex:1}
+[aria-pressed=true]{background:var(--t)!important;color:var(--f)!important}
+#hero{min-height:56vh;display:flex;flex-direction:column;justify-content:center;padding:20px 0}
+#hero svg{width:150px;height:100px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
+h1{font-size:clamp(46px,15vw,72px);line-height:.95;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+#razones{list-style:none;padding:0;margin-top:18px;font-size:19px;font-weight:500}
+#razones li+li{margin-top:6px}
+section{border-top:2px solid var(--t);padding:20px 0}
+h2{font-size:19px;font-weight:700;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;padding:8px 0}
+td{text-align:right;padding:8px 0 8px 8px}
+td.m1,td.m2{font-weight:800}td.m1::after{content:" ⚠"}td.m2::after{content:" ✕"}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+p.s{font-size:15px;margin-top:12px}
+.fila{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.fila b{flex:1 0 100%}
+label{display:flex;align-items:center;gap:8px;flex:1}
+select{flex:1;min-height:48px;border:2px solid var(--t);border-radius:12px;background:var(--f);padding:0 10px}
+summary{font-size:17px;font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+#otra{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--t);color:var(--f);font-weight:700;margin:8px 0 20px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<div class="tabs"><button id="tT" aria-pressed="true">Al trabajo</button><button id="tA" aria-pressed="false">Salgo ahora</button></div>
+<div id="hero" aria-live="polite"><div id="dib"></div><h1 id="v">Mirando el clima…</h1><ul id="razones"></ul></div>
+<button id="otra" hidden>Volver a intentar</button>
+<section id="sd" hidden><h2>Los números</h2><table id="tabla"></table><p class="s" id="act"></p></section>
+<section><h2>¿Cómo estás hoy?</h2><div class="chips" id="cuerpo"></div><p class="s">Opcional. No se guarda.</p></section>
+<section><details><summary>Cambiar mis horarios</summary><div id="hs"></div></details>
+<details><summary>Cómo decide</summary>
+<p class="s"><b>Colectivo:</b> 36° o más, 3° o menos, tormenta, lluvia de 50% o más, ráfagas de 50 km/h o más, aire dañino o niebla cerrada. También si se juntan tres avisos.</p>
+<p class="s"><b>Con cuidado:</b> 32 a 35°, 4 a 7°, lluvia de 30 a 49%, ráfagas de 40 a 49 km/h, piso mojado, aire regular, poca visibilidad o sol extremo.</p>
+<p class="s">El calor toma lo peor entre temperatura, sensación y el índice de calor del NWS. El aire usa los niveles de la EPA. Los cortes son prudentes, pero orientativos: no reemplazan a un médico ni las alertas del SMN.</p>
+<p class="s">Pronóstico: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a>.</p></details>
+<p class="s"><b>Si te sentís mal en la bici:</b> pará, buscá sombra y tomá agua. Confusión o desmayo: <a href="tel:107" style="color:inherit;font-weight:700">llamá al 107</a>.</p></section>
+</main><script src="logica.js"></script><script>
+const $=i=>document.getElementById(i),L=Logica;
+const BICI='<svg viewBox="0 0 150 100" aria-hidden="true"><circle cx="33" cy="68" r="26"/><circle cx="117" cy="68" r="26"/><path d="M33 68 55 30H98L70 68H33M55 30 70 68M117 68 94 18H108M46 20H62M55 30 51 20"/></svg>';
+const BUS='<svg viewBox="0 0 150 100" aria-hidden="true"><path d="M12 80V24Q12 12 24 12H118Q134 12 136 26L140 54V80H126M100 80H50M24 80H12M12 50H139M44 12V50M76 12V50M108 12V50"/><circle cx="37" cy="80" r="12"/><circle cx="113" cy="80" r="12"/></svg>';
+let hs={semana:{ida:15,vuelta:1},finde:{ida:16,vuelta:2}},modo='T',datos=null,error=false,cuerpo=new Set(),pidiendo=false;
+const leer=k=>{try{return JSON.parse(localStorage.getItem('bicicole:'+k))}catch(e){return null}},guardar=(k,v)=>{try{localStorage.setItem('bicicole:'+k,JSON.stringify(v))}catch(e){}};
+const g=leer('hs');if(g&&['semana','finde'].every(x=>g[x]&&Number.isInteger(g[x].ida)&&Number.isInteger(g[x].vuelta)))hs=g;
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+async function traer(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function cargar(){
+ if(pidiendo)return;pidiendo=true;$('otra').hidden=true;
+ const q='?latitude=-34.61&longitude=-58.44&timezone=America%2FArgentina%2FBuenos_Aires&past_days=1&forecast_days=3&hourly=';
+ const [c,a]=await Promise.allSettled([traer('https://api.open-meteo.com/v1/forecast'+q+'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility'),traer('https://air-quality-api.open-meteo.com/v1/air-quality'+q+'us_aqi')]);
+ error=c.status!=='fulfilled';
+ if(!error){datos={clima:c.value,aire:a.status==='fulfilled'?a.value:null,ts:Date.now()};guardar('datos',datos)}
+ else{const v=datos||leer('datos');datos=v&&Date.now()-v.ts<6*36e5?v:null}
+ pidiendo=false;pintar();
+}
+function pintar(){
+ document.body.className='';$('razones').replaceChildren();$('dib').innerHTML='';$('sd').hidden=true;$('otra').hidden=true;
+ const no=t=>{$('v').textContent='No pude ver el clima';$('razones').append(el('li',t));$('otra').hidden=false;tema()};
+ if(!datos){if(pidiendo)return;return no('Fijate si tenés internet y probá de nuevo.')}
+ const n=L.ahoraBA(),lista=modo==='T'?L.viajes(n,hs):[{tipo:'ahora',hora:n.fecha+'T'+String(n.hora).padStart(2,'0')+':00'}];
+ const ev=[];for(const x of lista){const m=L.medir(x.hora,datos.clima,datos.aire);if(!m)return no('El pronóstico vino incompleto.');ev.push({...x,m,e:L.evaluar(m)})}
+ const cu=[...cuerpo].map(k=>L.CUERPO[k]);let nivel=Math.max(...ev.map(x=>x.e.nivel),...cu.map(x=>x.nivel),0);
+ const avisos=Math.max(...ev.map(x=>x.e.razones.filter(r=>r.nivel===1).length))+cu.filter(x=>x.nivel===1).length,suma=nivel===1&&avisos>=3;if(suma)nivel=2;
+ document.body.className='n'+nivel;$('dib').innerHTML=nivel===2?BUS:BICI;
+ const solo=modo==='T'&&ev.length===1;
+ $('v').textContent=nivel===2?(solo?'Volvé en colectivo':'Andá en colectivo'):nivel===1?'Bici con cuidado':(solo?'Volvé en bici':'Andá en bici');
+ const R=$('razones'),pon=t=>R.append(el('li',t));
+ if(suma)pon('Se juntan varios riesgos a la vez');
+ cu.sort((a,b)=>b.nivel-a.nivel).forEach(x=>pon(x.razon));
+ const rs=ev.flatMap(x=>x.e.razones.map(r=>({...r,pre:ev.length>1?(x.tipo==='ida'?'Ida: ':'Vuelta: '):''}))).sort((a,b)=>b.nivel-a.nivel);
+ rs.slice(0,4).forEach(r=>pon(r.pre+r.texto));
+ [...new Set(ev.flatMap(x=>x.e.consejos))].forEach(pon);
+ if(!nivel&&!R.children.length)pon('Todo bien para pedalear.');
+ const T=$('tabla');T.replaceChildren();const ho=x=>x.hora.slice(11,16);
+ const cab=el('tr');cab.append(el('th',''));ev.forEach(x=>cab.append(el('th',(x.tipo==='ida'?'Ida ':x.tipo==='vuelta'?'Vuelta ':'Ahora ')+ho(x))));[...cab.children].forEach((c,i)=>{if(i){c.style.textAlign='right';c.scope='col'}});T.append(cab);
+ const u=(v,s)=>v==null?'sin dato':Math.round(v)+s;
+ [['Sensación','temp',m=>u(m.calor,'°')],['Lluvia','lluvia',m=>u(m.prob,'%')],['Ráfagas','viento',m=>u(m.rafaga,' km/h')],['Sol (UV)','uv',m=>u(m.uv,'')],['Aire (AQI)','aire',m=>u(m.aqi,'')],['Visibilidad','visib',m=>m.visib==null?'sin dato':m.visib>=10000?'buena':(m.visib/1000).toFixed(1).replace('.',',')+' km']].forEach(([t,id,f])=>{const tr=el('tr'),th=el('th',t);th.scope='row';tr.append(th);ev.forEach(x=>tr.append(el('td',f(x.m),'m'+(x.e.factores[id]||0))));T.append(tr)});
+ const min=Math.round((Date.now()-datos.ts)/6e4);$('act').textContent=(modo==='T'?'Para el '+new Intl.DateTimeFormat('es-AR',{weekday:'long',timeZone:'UTC'}).format(new Date(ev[0].hora.slice(0,10)+'T12:00Z'))+'. ':'')+(error?'Sin conexión: es el pronóstico de hace '+min+' min.':'Pronóstico recién actualizado.');
+ $('sd').hidden=false;$('otra').hidden=!error;tema();
+}
+const tema=()=>document.querySelector('meta[name=theme-color]').content={n0:'#5FD38A',n1:'#FFC94A',n2:'#FF8A6B'}[document.body.className]||'#E9ECE6';
+[['tT','T'],['tA','A']].forEach(([i,m])=>$(i).onclick=()=>{modo=m;$('tT').setAttribute('aria-pressed',m==='T');$('tA').setAttribute('aria-pressed',m==='A');pintar()});
+Object.entries(L.CUERPO).forEach(([k,c])=>{const b=el('button',c.t);b.setAttribute('aria-pressed',false);b.onclick=()=>{cuerpo.has(k)?cuerpo.delete(k):cuerpo.add(k);b.setAttribute('aria-pressed',cuerpo.has(k));pintar();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};$('cuerpo').append(b)});
+[['semana','Domingo a jueves'],['finde','Viernes y sábado']].forEach(([k,t])=>{const d=el('div',null,'fila');d.append(el('b',t));[['ida','Ida',[...Array(17).keys()].map(x=>x+5)],['vuelta','Vuelta',[14,15,16,17,18,19,20,21,22,23,0,1,2,3,4]]].forEach(([c,n,o])=>{const l=el('label',n),s=el('select');o.forEach(h=>{const p=el('option',String(h).padStart(2,'0')+':00');p.value=h;p.selected=h===hs[k][c];s.append(p)});s.onchange=()=>{hs[k][c]=+s.value;guardar('hs',hs);pintar()};l.append(s);d.append(l)});$('hs').append(d)});
+$('otra').onclick=()=>{$('v').textContent='Mirando el clima…';$('razones').replaceChildren();cargar()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!datos||Date.now()-datos.ts>6e5)cargar();else pintar()}});
+cargar();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
